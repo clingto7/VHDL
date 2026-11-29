@@ -15,6 +15,19 @@
 
 "已仿真"指逻辑功能通过 nvc 仿真；**尚未在 Lattice Diamond 中综合，也没有上板**（见第 8 节）。
 
+## 0. 日常命令（推荐入口）
+
+```sh
+cd ~/ws/VHDL
+tools/dev.sh sim      # nvc 仿真（37 项自检）+ VHDL-93 分析
+tools/dev.sh synth    # Docker 里的 Diamond：一致性检查→综合→出 .bit
+tools/dev.sh flash    # JTAG 写 SRAM
+tools/dev.sh all      # 三个连跑
+tools/dev.sh status   # 工具/镜像/license/板子状态
+```
+
+综合与烧录链路的原理、排错与踩坑目录：`~/.agents/skills/step-mxo2-vhdl-lab/`。
+
 ## 2. 设计框图
 
 ```
