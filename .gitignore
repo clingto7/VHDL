@@ -34,3 +34,6 @@ modelsim.ini
 installer/
 license/
 out/
+
+# nvc work libraries (work/ 已有，补 work93)
+work93/
