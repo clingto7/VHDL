@@ -1,29 +1,57 @@
 #!/bin/zsh
-# One entry point for the exp2 workflow on macOS.
+# One entry point for the lab workflow on macOS.
 #
-#   tools/dev.sh status   what is installed, running and detected (no side effects)
-#   tools/dev.sh sim      nvc simulation of the self-checking testbench
-#   tools/dev.sh synth    Diamond in Docker -> tools/docker-diamond/out/exp2_impl1.bit
-#   tools/dev.sh flash    JTAG SRAM load onto the STEP-MXO2 V2 core board
-#   tools/dev.sh all      sim, then synth, then flash; stops at the first failure
+#   tools/dev.sh <stage> [exp]     exp: exp2 (default) | exp3 | exp5
+#
+#   tools/dev.sh status [exp]   what is installed, running and detected (no side effects)
+#   tools/dev.sh sim [exp]      nvc simulation of the self-checking testbench
+#   tools/dev.sh synth [exp]    Diamond in Docker -> tools/docker-diamond/out/<exp>_impl1.bit
+#   tools/dev.sh flash [exp]    JTAG SRAM load onto the STEP-MXO2 V2 core board
+#   tools/dev.sh all [exp]      sim, then synth, then flash; stops at the first failure
 #
 # Each stage prints a one-line RESULT. Logs go to tools/docker-diamond/out/,
 # which is not tracked by git.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-EXP=code/exp2_pwm_breathing_led
-TOP=breathing_led_top
-TB=tb_breathing_led
-LDF=tools/docker-diamond/exp2.ldf
-LPF=$EXP/constraints/breathing_led.lpf
-OUT=tools/docker-diamond/out
-BIT=$OUT/exp2_impl1.bit
-mkdir -p "$OUT"
 
 step()  { printf '\n== %s ==\n' "$*"; }
 fail()  { printf 'RESULT: FAILED (%s)\n' "$*"; exit 1; }
-usage() { sed -n '3,9p' "$0"; exit 2; }
+usage() { sed -n '3,10p' "$0"; exit 2; }
+
+EXP_ARG=${2:-exp2}
+case $EXP_ARG in
+	exp2)
+		EXP=code/exp2_pwm_breathing_led
+		TOP=breathing_led_top
+		TB=tb_breathing_led
+		WAVE=breath.fst
+		LDF=tools/docker-diamond/exp2.ldf
+		LPF=$EXP/constraints/breathing_led.lpf
+		BIT=tools/docker-diamond/out/exp2_impl1.bit
+		;;
+	exp3)
+		EXP=code/exp3_traffic_light
+		TOP=traffic_light_top
+		TB=tb_traffic_light
+		WAVE=traffic.fst
+		LDF=tools/docker-diamond/exp3.ldf
+		LPF=$EXP/constraints/traffic_light.lpf
+		BIT=tools/docker-diamond/out/exp3_impl1.bit
+		;;
+	exp5)
+		EXP=code/exp5_piano
+		TOP=piano_top
+		TB=tb_piano
+		WAVE=piano.fst
+		LDF=tools/docker-diamond/exp5.ldf
+		LPF=$EXP/constraints/piano.lpf
+		BIT=tools/docker-diamond/out/exp5_impl1.bit
+		;;
+	*) fail "unknown experiment "$EXP_ARG" (exp2 | exp3 | exp5)" ;;
+esac
+OUT=tools/docker-diamond/out
+mkdir -p "$OUT"
 
 # nvc analyzes files in the order given, and a unit must come after every unit it
 # names (entity work.x). Alphabetical glob order breaks this whenever a file
@@ -90,7 +118,7 @@ cmd_sim() {
 	( cd "$EXP" && rm -rf work && \
 	  files=("${(@f)$(order_sources src/*.vhd "sim/$TB.vhd")}") && \
 	  echo "analysis order: ${files[*]}" && \
-	  nvc -a "${files[@]}" -e "$TB" -r --wave=breath.fst ) > "$OUT/sim.log" 2>&1 || rc=$?
+	  nvc -a "${files[@]}" -e "$TB" -r --wave=$WAVE ) > "$OUT/sim.log" 2>&1 || rc=$?
 	grep -E 'FAIL:|Failure|Fatal|TIMEOUT' "$OUT/sim.log" | cut -c1-200 | sed 's/^/  /' || true
 	printf '  PASS %s, FAIL %s\n' "$(grep -c 'PASS:' "$OUT/sim.log" || true)" "$(grep -c 'FAIL:' "$OUT/sim.log" || true)"
 	[[ $rc -eq 0 ]] || fail "simulation, see $OUT/sim.log"
@@ -100,7 +128,7 @@ cmd_sim() {
 	  nvc --std=1993 --work=work93 -a "${files[@]}" -e "$TB" ) > "$OUT/sim93.log" 2>&1 \
 		|| fail "VHDL-93 analysis, see $OUT/sim93.log"
 	rm -f "$EXP/work93.dat"
-	echo "RESULT: OK (waveform: $EXP/breath.fst)"
+	echo "RESULT: OK (waveform: $EXP/$WAVE)"
 }
 
 # Every source file must be in the Diamond project, and every top-level port must
@@ -138,7 +166,7 @@ cmd_synth() {
 	step "check project files"
 	check_project || fail "project files"
 	step "synthesize, place and route (Diamond in Docker)"
-	tools/docker-diamond/run-synth.sh > "$OUT/synth.log" 2>&1 || fail "synthesis, see $OUT/synth.log"
+	tools/docker-diamond/run-synth.sh "$EXP_ARG" > "$OUT/synth.log" 2>&1 || fail "synthesis, see $OUT/synth.log"
 	[[ -s "$BIT" ]] || fail "no bitstream produced, see $OUT/synth.log"
 	step "reports"
 	local latch warnings
