@@ -114,8 +114,8 @@ begin
 	-- 独创性功能：双数码管显示速度档/亮度档，复位显示 --，DP2 心跳
 	u_display : entity work.mode_display
 		generic map (
-			SPEED_LEVELS  => 4,
-			BRIGHT_LEVELS => 4
+			SPEED_LEVELS  => SPEED_LEVELS,
+			BRIGHT_LEVELS => BRIGHT_LEVELS
 		)
 		port map (
 			clk         => clk12m,
