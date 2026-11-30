@@ -39,6 +39,15 @@ case $EXP_ARG in
 		LPF=$EXP/constraints/traffic_light.lpf
 		BIT=tools/docker-diamond/out/exp3_impl1.bit
 		;;
+	exp1)
+		EXP=code/exp1_key_input
+		TOP=lab1_keypad
+		TB=tb_lab1_keypad
+		WAVE=keys.fst
+		LDF=tools/docker-diamond/exp1.ldf
+		LPF=$EXP/constraints/lab1_keypad.lpf
+		BIT=tools/docker-diamond/out/exp1_impl1.bit
+		;;
 	exp5)
 		EXP=code/exp5_piano
 		TOP=piano_top
@@ -48,7 +57,7 @@ case $EXP_ARG in
 		LPF=$EXP/constraints/piano.lpf
 		BIT=tools/docker-diamond/out/exp5_impl1.bit
 		;;
-	*) fail "unknown experiment "$EXP_ARG" (exp2 | exp3 | exp5)" ;;
+	*) fail "unknown experiment "$EXP_ARG" (exp1 | exp2 | exp3 | exp5)" ;;
 esac
 OUT=tools/docker-diamond/out
 mkdir -p "$OUT"

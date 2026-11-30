@@ -23,8 +23,9 @@ EXP=${1:-exp2}
 case $EXP in
   exp2) PROJ=code/exp2_pwm_breathing_led ;;
   exp3) PROJ=code/exp3_traffic_light ;;
+  exp1) PROJ=code/exp1_key_input ;;
   exp5) PROJ=code/exp5_piano ;;
-  *) echo "unknown experiment "$EXP" (exp2 | exp3 | exp5)" >&2; exit 2 ;;
+  *) echo "unknown experiment "$EXP" (exp1 | exp2 | exp3 | exp5)" >&2; exit 2 ;;
 esac
 
 if ! docker image inspect "$IMG" >/dev/null 2>&1; then
