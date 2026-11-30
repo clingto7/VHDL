@@ -1,0 +1,112 @@
+# ============================================================
+# Exp5 electronic piano - core board + baseboard pin constraints
+# (Lattice Diamond)
+#
+# Syntax kept identical to the exp2/exp3 constraint files built on
+# this board (LOCATE / IOBUF only).
+#
+# Core pins:
+#   clk12m = C1 (12MHz)
+#   sw1 = M7, sw2 = M8 (baseboard DIP switches, ON reads '1')
+# Buzzer (baseboard, manual 3.4 + schematic p3):
+#   beep = P13 (DIP40 pin 22, net BEEP; NPN transistor drives the
+#   passive buzzer: HIGH = conducts = sounds)
+#   NOTE: the exp5 reference doc claims "GPIO13" - that pin (N7) is
+#   matrix ROW2, following the doc would scan the keypad instead.
+# Matrix keypad 4x4 (baseboard schematic p1, row order per schematic):
+#   col1-4 = L3 N5 P6 N6 (GPIO08-11, FPGA drives; scanned col = '0',
+#   other cols '1' to prevent ghosting)
+#   row1-4 = P7 N7 P8 N8 (GPIO12-15, inputs; rows pulled up to 3.3V
+#   via 1K on the baseboard: pressed key reads '0')
+# Core board 7-seg displays (verified in exp2/exp3):
+#   seg1 A..G = A10 C11 F2 E1 E2 A9 B9, dp1 = F1, dig1 = C9
+#   seg2 A..G = C12 B14 J1 H1 H2 B12 A11, dp2 = K1, dig2 = A12
+#   segments active high, digit selects active low
+# Core board 8 LEDs (anode to 3.3V via 470R: LOW lights):
+#   led1-8 = N13 M12 P12 M11 P11 N10 N9 P9
+# ============================================================
+BLOCK RESETPATHS ;
+BLOCK ASYNCPATHS ;
+
+LOCATE COMP "clk12m" SITE "C1" ;
+LOCATE COMP "sw1" SITE "M7" ;
+LOCATE COMP "sw2" SITE "M8" ;
+
+LOCATE COMP "beep" SITE "P13" ;
+
+LOCATE COMP "col[1]" SITE "L3" ;
+LOCATE COMP "col[2]" SITE "N5" ;
+LOCATE COMP "col[3]" SITE "P6" ;
+LOCATE COMP "col[4]" SITE "N6" ;
+LOCATE COMP "row[1]" SITE "N8" ;
+LOCATE COMP "row[2]" SITE "P8" ;
+LOCATE COMP "row[3]" SITE "N7" ;
+LOCATE COMP "row[4]" SITE "P7" ;
+
+LOCATE COMP "seg1[0]" SITE "A10" ;
+LOCATE COMP "seg1[1]" SITE "C11" ;
+LOCATE COMP "seg1[2]" SITE "F2" ;
+LOCATE COMP "seg1[3]" SITE "E1" ;
+LOCATE COMP "seg1[4]" SITE "E2" ;
+LOCATE COMP "seg1[5]" SITE "A9" ;
+LOCATE COMP "seg1[6]" SITE "B9" ;
+LOCATE COMP "dp1" SITE "F1" ;
+LOCATE COMP "dig1" SITE "C9" ;
+
+LOCATE COMP "seg2[0]" SITE "C12" ;
+LOCATE COMP "seg2[1]" SITE "B14" ;
+LOCATE COMP "seg2[2]" SITE "J1" ;
+LOCATE COMP "seg2[3]" SITE "H1" ;
+LOCATE COMP "seg2[4]" SITE "H2" ;
+LOCATE COMP "seg2[5]" SITE "B12" ;
+LOCATE COMP "seg2[6]" SITE "A11" ;
+LOCATE COMP "dp2" SITE "K1" ;
+LOCATE COMP "dig2" SITE "A12" ;
+
+LOCATE COMP "led[1]" SITE "N13" ;
+LOCATE COMP "led[2]" SITE "M12" ;
+LOCATE COMP "led[3]" SITE "P12" ;
+LOCATE COMP "led[4]" SITE "M11" ;
+LOCATE COMP "led[5]" SITE "P11" ;
+LOCATE COMP "led[6]" SITE "N10" ;
+LOCATE COMP "led[7]" SITE "N9" ;
+LOCATE COMP "led[8]" SITE "P9" ;
+
+IOBUF PORT "clk12m" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "sw1" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "sw2" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "beep" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "col[1]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "col[2]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "col[3]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "col[4]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "row[1]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "row[2]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "row[3]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "row[4]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg1[0]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg1[1]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg1[2]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg1[3]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg1[4]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg1[5]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg1[6]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "dp1" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "dig1" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg2[0]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg2[1]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg2[2]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg2[3]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg2[4]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg2[5]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "seg2[6]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "dp2" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "dig2" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "led[1]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "led[2]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "led[3]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "led[4]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "led[5]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "led[6]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "led[7]" IO_TYPE=LVCMOS33 ;
+IOBUF PORT "led[8]" IO_TYPE=LVCMOS33 ;
