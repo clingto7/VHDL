@@ -2,6 +2,9 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
+-- 扫描方式: 按列（列线轮转驱动低，读行线；行输入开内部弱上拉）。
+-- 原按行扫描版本见 git 历史；两种方向下键位编号与显示完全一致
+-- （检测现场修改演示项）。
 entity lab1_keypad is
 	generic (
 		ROW_CYCLES     : positive := 12000;
@@ -10,8 +13,8 @@ entity lab1_keypad is
 	port (
 		clk_12m    : in  std_logic;
 		core_key_n : in  std_logic_vector(3 downto 0);
-		matrix_col : in  std_logic_vector(3 downto 0);
-		matrix_row : out std_logic_vector(3 downto 0);
+		matrix_row : in  std_logic_vector(3 downto 0);	-- 行线读取，弱上拉，'0' = 活动列有键
+		matrix_col : out std_logic_vector(3 downto 0);	-- 列线驱动，轮转拉低
 		digit_1    : out std_logic;
 		digit_2    : out std_logic;
 		seg_1      : out std_logic_vector(7 downto 0);
@@ -76,12 +79,12 @@ architecture rtl of lab1_keypad is
 	constant NO_MATRIX_KEY    : natural := 0;
 	constant MULTI_MATRIX_KEY : natural := 17;
 	signal core_meta, core_sync : std_logic_vector(3 downto 0) := (others => '1');
-	signal col_meta, col_sync   : std_logic_vector(3 downto 0) := (others => '1');
+	signal row_meta, row_sync   : std_logic_vector(3 downto 0) := (others => '1');
 	signal core_pressed         : std_logic_vector(3 downto 0);
 	signal core_stable, core_changed : std_logic_vector(3 downto 0);
 
-	signal row_index    : natural range 0 to 3 := 0;
-	signal row_cycles_elapsed : natural range 0 to ROW_CYCLES - 1 := 0;
+	signal col_index    : natural range 0 to 3 := 0;
+	signal col_cycles_elapsed : natural range 0 to ROW_CYCLES - 1 := 0;
 	signal matrix_scan  : std_logic_vector(15 downto 0) := (others => '0');
 	signal frame_ready  : std_logic := '0';
 	signal matrix_sample, matrix_stable : std_logic_vector(4 downto 0);
@@ -98,10 +101,10 @@ begin
 
 	core_pressed <= not core_sync;
 
-	row_outputs : for row in 0 to 3 generate
-		-- The baseboard has column pull-ups. Only the selected row sinks
-		-- current, so keys in a shared column cannot short two outputs.
-		matrix_row(row) <= '0' when row_index = row else 'Z';
+	col_outputs : for c in 0 to 3 generate
+		-- 按列扫描: 活动列驱动低，空闲列驱动高电平（推挽高电平压掉
+		-- 同行多键经开关的鬼键路径；行线读取侧开内部弱上拉）
+		matrix_col(c) <= '0' when col_index = c else '1';
 	end generate;
 
 	process (clk_12m)
@@ -109,8 +112,8 @@ begin
 		if rising_edge(clk_12m) then
 			core_meta <= core_key_n;
 			core_sync <= core_meta;
-			col_meta <= matrix_col;
-			col_sync <= col_meta;
+			row_meta <= matrix_row;
+			row_sync <= row_meta;
 		end if;
 	end process;
 
@@ -118,18 +121,21 @@ begin
 	begin
 		if rising_edge(clk_12m) then
 			frame_ready <= '0';
-			if row_cycles_elapsed = ROW_CYCLES - 1 then
-				row_cycles_elapsed <= 0;
-				-- Sample at the end of the row dwell, after the inputs settle.
-				matrix_scan(4 * row_index + 3 downto 4 * row_index) <= not col_sync;
-				if row_index = 3 then
-					row_index <= 0;
+			if col_cycles_elapsed = ROW_CYCLES - 1 then
+				col_cycles_elapsed <= 0;
+				-- Sample at the end of the column dwell, after the inputs settle.
+				-- 跨步写回: 键位 bit = (行-1)*4 + (列-1)，K1..K16 编号与显示不变
+				for r in 0 to 3 loop
+					matrix_scan(r * 4 + col_index) <= not row_sync(r);
+				end loop;
+				if col_index = 3 then
+					col_index <= 0;
 					frame_ready <= '1';
 				else
-					row_index <= row_index + 1;
+					col_index <= col_index + 1;
 				end if;
 			else
-				row_cycles_elapsed <= row_cycles_elapsed + 1;
+				col_cycles_elapsed <= col_cycles_elapsed + 1;
 			end if;
 		end if;
 	end process;

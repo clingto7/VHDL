@@ -45,30 +45,21 @@ begin
 			seg_2 => seg_2
 		);
 
-	-- Model the switches as connections between rows and pulled-up columns.
-	-- Low can propagate through several closed switches, including ghost paths.
-	process (matrix_row, matrix_pressed)
-		variable row_low, col_low : std_logic_vector(3 downto 0);
+	-- Model the switches (column-scan roles): the DUT drives one column low
+	-- at a time; a pressed key ties its row line to the active column. Row
+	-- lines have only the FPGA weak pull-up, so they idle at '1'.
+	process (matrix_col, matrix_pressed)
+		variable r : std_logic_vector(3 downto 0);
 	begin
-		row_low := (others => '0');
-		col_low := (others => '0');
-		for row in 0 to 3 loop
-			if matrix_row(row) = '0' then
-				row_low(row) := '1';
-			end if;
-		end loop;
-		for pass in 1 to 4 loop
-			for row in 0 to 3 loop
-				for col in 0 to 3 loop
-					if matrix_pressed(4 * row + col) = '1'
-						and (row_low(row) = '1' or col_low(col) = '1') then
-						row_low(row) := '1';
-						col_low(col) := '1';
-					end if;
-				end loop;
+		for i in 0 to 3 loop
+			r(i) := '1';
+			for j in 0 to 3 loop
+				if matrix_pressed(4 * i + j) = '1' and matrix_col(j) = '0' then
+					r(i) := '0';
+				end if;
 			end loop;
 		end loop;
-		matrix_col <= not col_low;
+		matrix_row <= r;
 	end process;
 
 	process
@@ -96,12 +87,12 @@ begin
 			expect_display(DIGITS(1), DIGITS(6), "debounced matrix key");
 			report "PASS: board timing and key detection" severity note;
 		else
-			for row in 0 to 3 loop
+			for c in 0 to 3 loop
 				for pin in 0 to 3 loop
-					if pin = row then
-						assert matrix_row(pin) = '0' report "Wrong active row" severity failure;
+					if pin = c then
+						assert matrix_col(pin) = '0' report "Wrong active column" severity failure;
 					else
-						assert matrix_row(pin) = 'Z' report "Inactive row must float" severity failure;
+						assert matrix_col(pin) = '1' report "Inactive column must drive high" severity failure;
 					end if;
 				end loop;
 				wait for FRAME_PERIOD / 4;
